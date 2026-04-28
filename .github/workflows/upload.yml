@@ -1,0 +1,45 @@
+name: Upload Video to YouTube
+
+on:
+  repository_dispatch:
+    types: [upload_video]
+
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt requests
+
+      - name: Restore YouTube token
+        run: echo '${{ secrets.YOUTUBE_TOKEN_JSON }}' > youtube_token.json
+
+      - name: Run pipeline
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          GITHUB_TOKEN:       ${{ secrets.GITHUB_TOKEN }}
+          OPENAI_API_KEY:     ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          python pipeline.py \
+            --url         "${{ github.event.client_payload.url }}" \
+            --description "${{ github.event.client_payload.description }}" \
+            --chat_id     "${{ github.event.client_payload.chat_id }}" \
+            --target      "${{ github.event.client_payload.target }}" \
+            --schedule    "${{ github.event.client_payload.schedule }}"
+
+      - name: Cleanup secrets
+        if: always()
+        run: rm -f youtube_token.json

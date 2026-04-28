@@ -1,0 +1,19 @@
+# Secrets — NEVER commit these
+.env
+youtube_token.json
+client_secret*.json
+
+# Bot working directories
+downloads/
+outputs/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# Dev artifacts
+write_bot.py
+*.log

@@ -1,0 +1,16 @@
+# Never commit these
+.env
+downloads/
+outputs/
+__pycache__/
+*.pyc
+*.pyo
+write_bot.py
+
+# YouTube OAuth token - keep local only, never commit
+youtube_token.json
+client_secret*.json
+
+# Allow videos in input/ folder (needed for the upscaler trigger)
+!input/*.mp4
+!input/*.MP4
