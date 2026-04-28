@@ -1,0 +1,39 @@
+name: Telegram Bot Polling
+
+on:
+  schedule:
+    # Runs every 5 minutes (GitHub Actions minimum supported interval)
+    - cron: '*/5 * * * *'
+  workflow_dispatch:  # Allow manual trigger for testing
+
+# Prevent overlapping runs
+concurrency:
+  group: bot-poll
+  cancel-in-progress: false
+
+jobs:
+  poll:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+
+    permissions:
+      contents: write   # needed to read/write bot_state.json in the repo
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install requests
+
+      - name: Poll Telegram & process messages
+        run: python bot_poll.py
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # GITHUB_REPOSITORY is automatically set by GitHub Actions (e.g. Spido1999/4k-Video-AutoUpload)

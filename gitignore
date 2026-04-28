@@ -5,11 +5,14 @@ outputs/
 __pycache__/
 *.pyc
 *.pyo
+<<<<<<< HEAD
 write_bot.py
 
 # YouTube OAuth token - keep local only, never commit
 youtube_token.json
 client_secret*.json
+=======
+>>>>>>> e1701e751cd34d1645480e163aff457e5623d694
 
 # Allow videos in input/ folder (needed for the upscaler trigger)
 !input/*.mp4
