@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 import os
 import html
 import json
@@ -766,4 +765,3 @@ def main():
 
 if __name__ == "__main__":
     main()
->>>>>>> e1701e751cd34d1645480e163aff457e5623d694
