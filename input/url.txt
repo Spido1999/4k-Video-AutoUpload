@@ -1,1 +1,9 @@
-https://www.instagram.com/reel/DXliEZ6POlh/?igsh=NWZqcTlkOHRseXZy
+# Format: URL | one-liner description | YYYY-MM-DD HH:MM  (IST)
+# For immediate upload use:  URL | description | now
+# Optional Telegram notification: URL | description | YYYY-MM-DD HH:MM | YOUR_CHAT_ID
+#
+# Example:
+# https://www.instagram.com/reel/ABC123/ | Funny cat fails compilation | 2026-05-01 18:00
+#
+# --- Paste your entry below this line (replace the example) ---
+https://www.instagram.com/reel/DXliEZ6POlh/?igsh=NWZqcTlkOHRseXZy | My video description | now

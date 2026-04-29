@@ -1,0 +1,99 @@
+name: Process Video from input/url.txt
+
+on:
+  push:
+    paths:
+      - 'input/url.txt'
+
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Parse input/url.txt
+        id: parse
+        run: |
+          python - <<'PYEOF'
+          import os, sys
+          from datetime import datetime, timezone, timedelta
+
+          content = open('input/url.txt').read().strip()
+
+          # Skip if file is empty or only comments
+          lines = [l for l in content.splitlines() if l.strip() and not l.strip().startswith('#')]
+          if not lines:
+              print("::warning::input/url.txt has no content. Nothing to process.")
+              sys.exit(0)
+
+          line = lines[0].strip()
+          parts = [p.strip() for p in line.split('|')]
+
+          if len(parts) < 3 or not parts[0].startswith('http'):
+              print("::error::Bad format. Expected: URL | description | YYYY-MM-DD HH:MM  (or 'now')")
+              sys.exit(1)
+
+          url         = parts[0]
+          description = parts[1]
+          schedule_raw = parts[2]
+          chat_id     = parts[3] if len(parts) > 3 else ""
+
+          IST = timezone(timedelta(hours=5, minutes=30))
+          if schedule_raw.lower() == 'now':
+              schedule_utc = datetime.now(timezone.utc).isoformat()
+          else:
+              try:
+                  naive = datetime.strptime(schedule_raw, '%Y-%m-%d %H:%M')
+                  schedule_utc = naive.replace(tzinfo=IST).astimezone(timezone.utc).isoformat()
+              except ValueError:
+                  print("::error::Invalid date. Use YYYY-MM-DD HH:MM (IST) or 'now'")
+                  sys.exit(1)
+
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
+              f.write(f"url={url}\n")
+              f.write(f"description={description}\n")
+              f.write(f"schedule={schedule_utc}\n")
+              f.write(f"chat_id={chat_id}\n")
+
+          print(f"URL:         {url}")
+          print(f"Description: {description}")
+          print(f"Schedule:    {schedule_utc} (UTC)")
+          print(f"Chat ID:     {chat_id or '(none)'}")
+          PYEOF
+
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Restore YouTube token
+        run: echo '${{ secrets.YOUTUBE_TOKEN_JSON }}' > youtube_token.json
+
+      - name: Run pipeline
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          GITHUB_TOKEN:       ${{ secrets.GITHUB_TOKEN }}
+          OPENAI_API_KEY:     ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          python pipeline.py \
+            --url         "${{ steps.parse.outputs.url }}" \
+            --description "${{ steps.parse.outputs.description }}" \
+            --chat_id     "${{ steps.parse.outputs.chat_id }}" \
+            --target      "4k" \
+            --schedule    "${{ steps.parse.outputs.schedule }}"
+
+      - name: Cleanup secrets
+        if: always()
+        run: rm -f youtube_token.json
