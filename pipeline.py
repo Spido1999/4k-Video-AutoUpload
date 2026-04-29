@@ -136,7 +136,7 @@ def upscale_video(input_path: Path, output_path: Path, target: str = "2k") -> bo
         "-filter_complex", vf,
         "-c:v", "libx264",
         "-crf", "18",
-        "-preset", "fast",
+        "-preset", "ultrafast",
         "-c:a", "copy",
         str(output_path),
     ]
