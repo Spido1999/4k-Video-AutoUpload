@@ -78,14 +78,12 @@ jobs:
       - name: Install Python dependencies
         run: pip install -r requirements.txt
 
-      - name: Restore YouTube token
-        run: echo '${{ secrets.YOUTUBE_TOKEN_JSON }}' > youtube_token.json
-
       - name: Run pipeline
         env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          GITHUB_TOKEN:       ${{ secrets.GITHUB_TOKEN }}
-          OPENAI_API_KEY:     ${{ secrets.OPENAI_API_KEY }}
+          TELEGRAM_BOT_TOKEN:  ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          GITHUB_TOKEN:        ${{ secrets.GITHUB_TOKEN }}
+          OPENAI_API_KEY:      ${{ secrets.OPENAI_API_KEY }}
+          YOUTUBE_TOKEN_JSON:  ${{ secrets.YOUTUBE_TOKEN_JSON }}
         run: |
           python pipeline.py \
             --url         "${{ steps.parse.outputs.url }}" \
@@ -94,6 +92,6 @@ jobs:
             --target      "4k" \
             --schedule    "${{ steps.parse.outputs.schedule }}"
 
-      - name: Cleanup secrets
+      - name: Cleanup
         if: always()
-        run: rm -f youtube_token.json
+        run: rm -f youtube_token.json downloads/ outputs/ -rf 2>/dev/null || true
