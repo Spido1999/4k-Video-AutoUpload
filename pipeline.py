@@ -205,10 +205,10 @@ def _metadata_fallback(description: str) -> dict:
         f"#trending #explore #animeedit #foryou"
     )
 
-    tags = [
-        topic, f"{topic} edit", f"best {topic}", f"{topic} moments",
-        f"{topic} 2026", f"{topic} highlights", f"{topic} amv",
-        "anime edit", "anime shorts", "viral anime", "anime 2026",
+    # Use individual short keywords (YouTube rejects tags > 30 chars)
+    words = [w for w in topic.split() if len(w) > 2][:6]
+    tags = words + [
+        "anime edit", "anime shorts", "viral anime",
         "edit", "shorts", "trending", "viral", "fyp", "amv",
         "anime", "otaku", "animeedit", "animetiktok", "foryou",
     ]
@@ -343,10 +343,11 @@ def upload_to_youtube(video_path: Path, title: str, description: str,
             schedule_time = None
 
     shorts_title = title if "#Shorts" in title else f"{title} #Shorts"
-    # Sanitize tags: strip #, commas, periods, extra spaces; skip empty
+    # Sanitize tags: strip #, commas, periods, extra spaces; cap at 30 chars (YouTube limit)
     def _clean_tag(t: str) -> str:
         t = t.lstrip("#").replace(",", " ").replace(".", "").strip()
-        return " ".join(t.split())  # collapse multiple spaces
+        t = " ".join(t.split())  # collapse multiple spaces
+        return t[:30].rstrip()
     raw_tags = list(dict.fromkeys(
         _clean_tag(t) for t in tags + ["Shorts", "YouTubeShorts"]
     ))
