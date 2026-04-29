@@ -94,7 +94,7 @@ jobs:
             --url         "$INPUT_URL" \
             --description "$INPUT_DESCRIPTION" \
             --chat_id     "$INPUT_CHAT_ID" \
-            --target      "4k" \
+            --target      "2k" \
             --schedule    "$INPUT_SCHEDULE"
 
       - name: Cleanup

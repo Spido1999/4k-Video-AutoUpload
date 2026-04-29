@@ -125,10 +125,9 @@ def upscale_video(input_path: Path, output_path: Path, target: str = "2k") -> bo
     vf = (
         f"[0:v]split=2[fg][bg];"
         f"[bg]scale={width}:{height}:force_original_aspect_ratio=increase,"
-        f"crop={width}:{height},boxblur=40:40[blurred];"
-        f"[fg]scale={width}:{height}:force_original_aspect_ratio=decrease:flags=lanczos[scaled];"
-        f"[blurred][scaled]overlay=(W-w)/2:(H-h)/2,"
-        f"unsharp=5:5:1.0:5:5:0.0"
+        f"crop={width}:{height},boxblur=10:10[blurred];"
+        f"[fg]scale={width}:{height}:force_original_aspect_ratio=decrease:flags=bilinear[scaled];"
+        f"[blurred][scaled]overlay=(W-w)/2:(H-h)/2"
     )
     cmd = [
         ffmpeg, "-y",
@@ -137,6 +136,7 @@ def upscale_video(input_path: Path, output_path: Path, target: str = "2k") -> bo
         "-c:v", "libx264",
         "-crf", "18",
         "-preset", "ultrafast",
+        "-tune", "zerolatency",
         "-c:a", "copy",
         str(output_path),
     ]
