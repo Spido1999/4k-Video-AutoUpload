@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """
-bot_poll.py - Runs inside GitHub Actions on a schedule.
-Polls Telegram for new messages, manages conversation state (stored in repo),
-and triggers the upload pipeline via repository_dispatch when all inputs are collected.
+bot_poll.py - Runs inside GitHub Actions on a cron schedule.
+Polls Telegram for new messages. User sends everything in ONE message:
+  <URL> | <description> | <YYYY-MM-DD HH:MM>  (IST)
+  <URL> | <description> | now
+Parses and immediately triggers the upload pipeline via repository_dispatch.
 """
 
 import os
@@ -87,7 +89,19 @@ def trigger_pipeline(chat_id, url, description, target, schedule):
     r.raise_for_status()
 
 
-# ── Conversation handler ───────────────────────────────────────────────────────
+HELP_TEXT = (
+    "👋 <b>4K YouTube Shorts Bot</b>\n\n"
+    "Send everything in <b>one message</b>:\n"
+    "<code>URL | description | YYYY-MM-DD HH:MM</code>\n"
+    "or\n"
+    "<code>URL | description | now</code>\n\n"
+    "<b>Example:</b>\n"
+    "<code>https://www.instagram.com/reel/ABC123/ | Funny cat fails compilation | 2026-05-01 18:00</code>\n\n"
+    "⏰ Time is in <b>IST</b> (Indian Standard Time)"
+)
+
+
+# ── Message handler ────────────────────────────────────────────────────────────
 
 def process_update(update, conversations):
     msg = update.get("message") or update.get("edited_message")
@@ -99,92 +113,67 @@ def process_update(update, conversations):
     if not text:
         return
 
-    conv = conversations.get(chat_id, {"step": "idle"})
-    step = conv.get("step", "idle")
+    # Help / reset commands
+    if text in ("/start", "/help", "/reset"):
+        send(chat_id, HELP_TEXT)
+        return
 
-    # Reset command
-    if text in ("/start", "/reset", "/cancel"):
-        conversations[chat_id] = {"step": "idle"}
+    # Expect: URL | description | schedule
+    parts = [p.strip() for p in text.split("|")]
+    if len(parts) < 3 or not parts[0].startswith("http"):
         send(chat_id, (
-            "👋 <b>Welcome! I'm your 4K YouTube Shorts bot.</b>\n\n"
-            "Send me an Instagram Reel URL to get started."
+            "❌ <b>Wrong format.</b> Send everything in one message:\n\n"
+            "<code>URL | description | YYYY-MM-DD HH:MM</code>\n"
+            "or\n"
+            "<code>URL | description | now</code>\n\n"
+            "Example:\n"
+            "<code>https://www.instagram.com/reel/ABC/ | Funny cats | 2026-05-01 18:00</code>"
         ))
         return
 
-    # Step 1: waiting for URL
-    if step == "idle":
-        if text.startswith("http"):
-            conversations[chat_id] = {"step": "details", "url": text}
-            send(chat_id, (
-                "✅ <b>Got the link!</b>\n\n"
-                "Now send a <b>one-liner description</b> and <b>schedule time (IST)</b> separated by <code>|</code>\n\n"
-                "Format: <code>description | YYYY-MM-DD HH:MM</code>\n"
-                "Or for immediate upload: <code>description | now</code>\n\n"
-                "Example:\n"
-                "<code>Funny cat fails compilation | 2026-05-01 18:00</code>"
-            ))
-        else:
-            send(chat_id, "Please send an Instagram Reel URL (starting with https://) to begin.")
+    url = parts[0]
+    description = parts[1]
+    schedule_raw = parts[2]
+
+    if not description:
+        send(chat_id, "❌ Description cannot be empty.")
         return
 
-    # Step 2: waiting for description + schedule
-    if step == "details":
-        if "|" not in text:
-            send(chat_id, (
-                "❌ Please use the format:\n"
-                "<code>description | YYYY-MM-DD HH:MM</code>\n"
-                "or\n"
-                "<code>description | now</code>"
-            ))
-            return
-
-        parts = text.split("|", 1)
-        description = parts[0].strip()
-        schedule_raw = parts[1].strip()
-
-        if not description:
-            send(chat_id, "❌ Description cannot be empty. Please try again.")
-            return
-
-        if schedule_raw.lower() == "now":
-            schedule_utc = datetime.now(timezone.utc).isoformat()
-            schedule_display = "immediately"
-        else:
-            try:
-                naive = datetime.strptime(schedule_raw, "%Y-%m-%d %H:%M")
-                schedule_utc = naive.replace(tzinfo=IST).astimezone(timezone.utc).isoformat()
-                schedule_display = f"{schedule_raw} IST"
-            except ValueError:
-                send(chat_id, (
-                    "❌ Invalid date format. Use <code>YYYY-MM-DD HH:MM</code> (IST) or <code>now</code>.\n"
-                    "Example: <code>Funny video | 2026-05-01 18:00</code>"
-                ))
-                return
-
-        url = conv["url"]
-        send(chat_id, (
-            "🚀 <b>Pipeline triggered on GitHub Actions!</b>\n\n"
-            f"📎 <b>URL:</b> <code>{url[:55]}...</code>\n"
-            f"📝 <b>Description:</b> {description}\n"
-            f"⏰ <b>Schedule:</b> {schedule_display}\n"
-            f"🎯 <b>Quality:</b> 4K Shorts\n\n"
-            "I'll send you the YouTube link once it's done (~10-15 min)."
-        ))
+    if schedule_raw.lower() == "now":
+        schedule_utc = datetime.now(timezone.utc).isoformat()
+        schedule_display = "immediately"
+    else:
         try:
-            trigger_pipeline(
-                chat_id=chat_id,
-                url=url,
-                description=description,
-                target="4k",
-                schedule=schedule_utc,
-            )
-            log.info(f"Pipeline triggered for chat_id={chat_id}")
-        except Exception as e:
-            log.error(f"Dispatch failed for chat_id={chat_id}: {e}")
-            send(chat_id, f"❌ Failed to trigger pipeline. Please try again.\n<code>{e}</code>")
+            naive = datetime.strptime(schedule_raw, "%Y-%m-%d %H:%M")
+            schedule_utc = naive.replace(tzinfo=IST).astimezone(timezone.utc).isoformat()
+            schedule_display = f"{schedule_raw} IST"
+        except ValueError:
+            send(chat_id, (
+                "❌ Invalid time format. Use <code>YYYY-MM-DD HH:MM</code> (IST) or <code>now</code>.\n"
+                "Example: <code>https://... | My video | 2026-05-01 18:00</code>"
+            ))
+            return
 
-        conversations[chat_id] = {"step": "idle"}
-        return
+    send(chat_id, (
+        "🚀 <b>Pipeline triggered!</b>\n\n"
+        f"📎 <b>URL:</b> <code>{url[:60]}</code>\n"
+        f"📝 <b>Description:</b> {description}\n"
+        f"⏰ <b>Schedule:</b> {schedule_display}\n"
+        f"🎯 <b>Quality:</b> 4K Shorts\n\n"
+        "I'll send you the YouTube link once it's done (~10-15 min)."
+    ))
+    try:
+        trigger_pipeline(
+            chat_id=chat_id,
+            url=url,
+            description=description,
+            target="4k",
+            schedule=schedule_utc,
+        )
+        log.info(f"Pipeline triggered for chat_id={chat_id}")
+    except Exception as e:
+        log.error(f"Dispatch failed for chat_id={chat_id}: {e}")
+        send(chat_id, f"❌ Failed to trigger pipeline. Please try again.\n<code>{e}</code>")
 
 
 # ── Main ──────────────────────────────────────────────────────────────────────
