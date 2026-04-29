@@ -343,7 +343,14 @@ def upload_to_youtube(video_path: Path, title: str, description: str,
             schedule_time = None
 
     shorts_title = title if "#Shorts" in title else f"{title} #Shorts"
-    raw_tags = list(dict.fromkeys(tags + ["Shorts", "YouTubeShorts"]))
+    # Sanitize tags: strip #, commas, periods, extra spaces; skip empty
+    def _clean_tag(t: str) -> str:
+        t = t.lstrip("#").replace(",", " ").replace(".", "").strip()
+        return " ".join(t.split())  # collapse multiple spaces
+    raw_tags = list(dict.fromkeys(
+        _clean_tag(t) for t in tags + ["Shorts", "YouTubeShorts"]
+    ))
+    raw_tags = [t for t in raw_tags if t]
     # YouTube allows up to 500 chars total across all tags
     final_tags, budget = [], 500
     for t in raw_tags:
