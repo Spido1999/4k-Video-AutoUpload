@@ -574,9 +574,7 @@ def main():
 
 if __name__ == "__main__":
     main()
-=======
-import os
-import logging
+
 import subprocess
 import asyncio
 from pathlib import Path
