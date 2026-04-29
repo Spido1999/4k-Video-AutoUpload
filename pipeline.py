@@ -175,6 +175,24 @@ def extract_thumbnail(video_path: Path) -> Path | None:
     return None
 
 
+def _metadata_fallback(description: str) -> dict:
+    """Simple fallback metadata when AI generation fails."""
+    title = description[:90].strip()
+    return {
+        "title": f"{title} #Shorts",
+        "description": (
+            f"{description}\n\n"
+            "━━━━━━━━━━━━━━━━━━━━━━\n"
+            "🔔 Subscribe for more!\n"
+            "👍 Like if you enjoyed!\n"
+            "━━━━━━━━━━━━━━━━━━━━━━\n\n"
+            "#Shorts #viral #fyp #trending #foryou"
+        ),
+        "tags": ["Shorts", "viral", "fyp", "trending", "foryou"],
+        "hashtags": "#Shorts #viral #fyp #trending #foryou",
+    }
+
+
 def generate_metadata(description: str, target: str) -> dict:
     github_token = os.environ.get("GITHUB_TOKEN", "")
     openai_key   = os.environ.get("OPENAI_API_KEY", "")
@@ -183,7 +201,8 @@ def generate_metadata(description: str, target: str) -> dict:
     elif openai_key:
         client = OpenAI(api_key=openai_key)
     else:
-        raise RuntimeError("Set GITHUB_TOKEN or OPENAI_API_KEY.")
+        log.warning("No AI key found — using fallback metadata")
+        return _metadata_fallback(description)
 
     desc_template = """\
 {HOOK_LINE}
@@ -234,13 +253,17 @@ Return ONLY valid JSON (no markdown):
   "hashtags": "#tag1 #tag2 #tag3"
 }}"""
 
-    response = client.chat.completions.create(
-        model="gpt-4o",
-        messages=[{"role": "user", "content": prompt}],
-        temperature=0.8,
-        response_format={"type": "json_object"},
-    )
-    return json.loads(response.choices[0].message.content)
+    try:
+        response = client.chat.completions.create(
+            model="gpt-4o",
+            messages=[{"role": "user", "content": prompt}],
+            temperature=0.8,
+            response_format={"type": "json_object"},
+        )
+        return json.loads(response.choices[0].message.content)
+    except Exception as e:
+        log.warning("AI metadata generation failed (%s) — using fallback metadata", e)
+        return _metadata_fallback(description)
 
 
 def get_youtube_service():
@@ -251,15 +274,38 @@ def get_youtube_service():
             token_json = token_file.read_text()
     if not token_json:
         raise RuntimeError("YOUTUBE_TOKEN_JSON env var not set and youtube_token.json not found.")
-    creds = Credentials.from_authorized_user_info(json.loads(token_json), YOUTUBE_SCOPES)
-    if not creds.valid and creds.expired and creds.refresh_token:
-        creds.refresh(Request())
+    info = json.loads(token_json)
+    required = {"client_id", "client_secret", "refresh_token"}
+    missing = required - set(info.keys())
+    if missing:
+        raise RuntimeError(f"YOUTUBE_TOKEN_JSON is missing required fields: {missing}. "
+                           "Re-run the auth flow and save the full credential JSON.")
+    creds = Credentials.from_authorized_user_info(info, YOUTUBE_SCOPES)
+    if not creds.valid:
+        if creds.refresh_token:
+            log.info("Refreshing YouTube access token...")
+            creds.refresh(Request())
+        else:
+            raise RuntimeError("YouTube token is expired and has no refresh_token. Re-authorize.")
     return build("youtube", "v3", credentials=creds, cache_discovery=False)
 
 
 def upload_to_youtube(video_path: Path, title: str, description: str,
                       tags: list, schedule_time: datetime | None) -> str:
     service = get_youtube_service()
+
+    # YouTube requires publishAt to be at least 30 minutes in the future
+    if schedule_time:
+        if schedule_time.tzinfo is None:
+            schedule_time = schedule_time.replace(tzinfo=timezone.utc)
+        if schedule_time <= datetime.now(timezone.utc) + timedelta(minutes=30):
+            log.warning(
+                "Scheduled time %s is too close or already past (need 30+ min ahead). "
+                "Uploading as public immediately.",
+                schedule_time.isoformat(),
+            )
+            schedule_time = None
+
     shorts_title = title if "#Shorts" in title else f"{title} #Shorts"
     shorts_tags  = list(dict.fromkeys(tags + ["Shorts", "YouTubeShorts"]))
     body = {

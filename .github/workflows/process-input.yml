@@ -84,13 +84,17 @@ jobs:
           GITHUB_TOKEN:        ${{ secrets.GITHUB_TOKEN }}
           OPENAI_API_KEY:      ${{ secrets.OPENAI_API_KEY }}
           YOUTUBE_TOKEN_JSON:  ${{ secrets.YOUTUBE_TOKEN_JSON }}
+          INPUT_URL:           ${{ steps.parse.outputs.url }}
+          INPUT_DESCRIPTION:   ${{ steps.parse.outputs.description }}
+          INPUT_CHAT_ID:       ${{ steps.parse.outputs.chat_id }}
+          INPUT_SCHEDULE:      ${{ steps.parse.outputs.schedule }}
         run: |
           python pipeline.py \
-            --url         "${{ steps.parse.outputs.url }}" \
-            --description "${{ steps.parse.outputs.description }}" \
-            --chat_id     "${{ steps.parse.outputs.chat_id }}" \
+            --url         "$INPUT_URL" \
+            --description "$INPUT_DESCRIPTION" \
+            --chat_id     "$INPUT_CHAT_ID" \
             --target      "4k" \
-            --schedule    "${{ steps.parse.outputs.schedule }}"
+            --schedule    "$INPUT_SCHEDULE"
 
       - name: Cleanup
         if: always()
