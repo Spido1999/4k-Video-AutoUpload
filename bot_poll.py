@@ -37,7 +37,8 @@ GH_HEADERS = {
 # ── Telegram helpers ──────────────────────────────────────────────────────────
 
 def tg(method, **kwargs):
-    r = requests.post(f"{TELEGRAM_API}/{method}", json=kwargs, timeout=30)
+    # Use a 20s requests timeout; never pass Telegram's long-poll 'timeout' here
+    r = requests.post(f"{TELEGRAM_API}/{method}", json=kwargs, timeout=20)
     r.raise_for_status()
     return r.json()
 
@@ -203,16 +204,22 @@ def main():
     conversations = state.get("conversations", {})
 
     log.info(f"Current offset: {offset}")
-    result = tg("getUpdates", offset=offset, timeout=30, limit=100)
-    updates = result.get("result", [])
-    log.info(f"Received {len(updates)} update(s)")
+    try:
+        # timeout=0 = no long-polling; returns immediately with pending updates
+        result = tg("getUpdates", offset=offset, timeout=0, limit=100)
+        updates = result.get("result", [])
+        log.info(f"Received {len(updates)} update(s)")
 
-    for update in updates:
-        try:
-            process_update(update, conversations)
-        except Exception as e:
-            log.error(f"Error processing update {update.get('update_id')}: {e}")
-        offset = max(offset, update["update_id"] + 1)
+        for update in updates:
+            try:
+                process_update(update, conversations)
+            except Exception as e:
+                log.error(f"Error processing update {update.get('update_id')}: {e}")
+            offset = max(offset, update["update_id"] + 1)
+
+    except Exception as e:
+        log.error(f"getUpdates failed: {e}")
+        # Still save state so offset/conversations aren't lost
 
     state["offset"] = offset
     state["conversations"] = conversations
