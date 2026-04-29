@@ -3,7 +3,6 @@ name: 🎬 Video Upscaler
 on:
   push:
     paths:
-      - 'input/url.txt'    # trigger when you update the URL file
       - 'input/*.mp4'
       - 'input/*.MP4'
 
