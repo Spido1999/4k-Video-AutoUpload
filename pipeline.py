@@ -267,14 +267,22 @@ Return ONLY valid JSON (no markdown):
 
 
 def get_youtube_service():
-    token_json = os.environ.get("YOUTUBE_TOKEN_JSON")
+    token_json = (os.environ.get("YOUTUBE_TOKEN_JSON") or "").strip()
     if not token_json:
         token_file = Path("youtube_token.json")
         if token_file.exists():
-            token_json = token_file.read_text()
+            token_json = token_file.read_text().strip()
     if not token_json:
-        raise RuntimeError("YOUTUBE_TOKEN_JSON env var not set and youtube_token.json not found.")
-    info = json.loads(token_json)
+        raise RuntimeError("YOUTUBE_TOKEN_JSON secret is not set. "
+                           "Go to repo Settings → Secrets → Actions and add YOUTUBE_TOKEN_JSON "
+                           "with the full OAuth2 JSON (client_id, client_secret, refresh_token).")
+    try:
+        info = json.loads(token_json)
+    except json.JSONDecodeError as exc:
+        raise RuntimeError(
+            f"YOUTUBE_TOKEN_JSON is not valid JSON ({exc}). "
+            "Re-run the auth flow locally and copy the full JSON into the secret."
+        ) from exc
     required = {"client_id", "client_secret", "refresh_token"}
     missing = required - set(info.keys())
     if missing:
