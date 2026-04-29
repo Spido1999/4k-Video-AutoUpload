@@ -176,20 +176,48 @@ def extract_thumbnail(video_path: Path) -> Path | None:
 
 
 def _metadata_fallback(description: str) -> dict:
-    """Simple fallback metadata when AI generation fails."""
-    title = description[:90].strip()
+    """Rich fallback metadata when AI generation fails."""
+    topic = description.strip()
+    # Build a #Tag from the topic (CamelCase, no spaces)
+    topic_tag = "#" + "".join(w.capitalize() for w in topic.split())
+
+    rich_desc = (
+        f"🔥 {topic} that will give you CHILLS!\n\n"
+        f"The animation. The music. The emotions. This one hits different every single time.\n"
+        f"Whether you're already a fan or just discovering this — you NEED to see this. 🥹⚔️\n\n"
+        f"━━━━━━━━━━━━━━━━━━━━━━\n"
+        f"🎬 About This Video:\n"
+        f"{topic} — Best Moments & Highlights\n"
+        f"━━━━━━━━━━━━━━━━━━━━━━\n\n"
+        f"📌 Tags & Search Terms:\n"
+        f"{topic}, best {topic} edit, viral {topic} moments,\n"
+        f"{topic} 2026, trending {topic} shorts, {topic} highlights,\n"
+        f"must watch {topic}, {topic} amv, {topic} compilation,\n"
+        f"best edits 2026, viral anime shorts, anime edit shorts,\n"
+        f"trending now 2026, anime moments, best anime 2026\n\n"
+        f"━━━━━━━━━━━━━━━━━━━━━━\n"
+        f"🔔 Subscribe for daily edits & AMVs!\n"
+        f"💬 Comment your thoughts below!\n"
+        f"👍 Like if this gave you goosebumps!\n"
+        f"━━━━━━━━━━━━━━━━━━━━━━\n\n"
+        f"{topic_tag} #edit #viral #shorts #trending #fyp #foryou #anime\n"
+        f"#animeedit #amv #animetiktok #otaku #shorts #viral #fyp #animefyp\n"
+        f"#trending #explore #animeedit #foryou"
+    )
+
+    tags = [
+        topic, f"{topic} edit", f"best {topic}", f"{topic} moments",
+        f"{topic} 2026", f"{topic} highlights", f"{topic} amv",
+        "anime edit", "anime shorts", "viral anime", "anime 2026",
+        "edit", "shorts", "trending", "viral", "fyp", "amv",
+        "anime", "otaku", "animeedit", "animetiktok", "foryou",
+    ]
+
     return {
-        "title": f"{title} #Shorts",
-        "description": (
-            f"{description}\n\n"
-            "━━━━━━━━━━━━━━━━━━━━━━\n"
-            "🔔 Subscribe for more!\n"
-            "👍 Like if you enjoyed!\n"
-            "━━━━━━━━━━━━━━━━━━━━━━\n\n"
-            "#Shorts #viral #fyp #trending #foryou"
-        ),
-        "tags": ["Shorts", "viral", "fyp", "trending", "foryou"],
-        "hashtags": "#Shorts #viral #fyp #trending #foryou",
+        "title": f"🔥 {topic[:70]} | Must Watch 🔥",
+        "description": rich_desc,
+        "tags": tags,
+        "hashtags": f"{topic_tag} #edit #viral #shorts #trending #fyp #foryou",
     }
 
 
@@ -315,12 +343,20 @@ def upload_to_youtube(video_path: Path, title: str, description: str,
             schedule_time = None
 
     shorts_title = title if "#Shorts" in title else f"{title} #Shorts"
-    shorts_tags  = list(dict.fromkeys(tags + ["Shorts", "YouTubeShorts"]))
+    raw_tags = list(dict.fromkeys(tags + ["Shorts", "YouTubeShorts"]))
+    # YouTube allows up to 500 chars total across all tags
+    final_tags, budget = [], 500
+    for t in raw_tags:
+        if len(t) + 1 <= budget:
+            final_tags.append(t)
+            budget -= len(t) + 1
+        else:
+            break
     body = {
         "snippet": {
             "title": shorts_title[:100],
             "description": description,
-            "tags": shorts_tags[:15],
+            "tags": final_tags,
             "categoryId": "22",
         },
         "status": {
