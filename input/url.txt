@@ -1,9 +1,1 @@
-# Format: URL | one-liner description | YYYY-MM-DD HH:MM  (IST)
-# For immediate upload use:  URL | description | now
-# Optional Telegram notification: URL | description | YYYY-MM-DD HH:MM | YOUR_CHAT_ID
-#
-# Example:
-# https://www.instagram.com/reel/ABC123/ | Funny cat fails compilation | 2026-05-01 18:00
-#
-# --- Paste your entry below this line (replace the example) ---
 https://www.instagram.com/reel/DXlnvk-TCz6/?igsh=MTFvbGZmYWJ6OHM4dA== | Most sadest scene of JJK when nanmi dying in front of yuji | 2026-04-29 18:00
