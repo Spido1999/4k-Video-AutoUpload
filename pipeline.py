@@ -178,11 +178,28 @@ def extract_thumbnail(video_path: Path) -> Path | None:
 def _metadata_fallback(description: str) -> dict:
     """Rich fallback metadata when AI generation fails."""
     topic = description.strip()
-    # Build a #Tag from the topic (CamelCase, no spaces)
-    topic_tag = "#" + "".join(w.capitalize() for w in topic.split())
+
+    # Extract meaningful keywords — skip short filler words
+    _STOP = {
+        "the", "and", "for", "with", "that", "this", "from", "into", "by",
+        "in", "of", "a", "an", "to", "on", "at", "is", "be", "as", "or",
+        "are", "was", "most", "very", "just", "best",
+    }
+    keywords = [w for w in topic.split() if len(w) > 3 and w.lower() not in _STOP]
+
+    # Short headline — up to 5 meaningful words
+    headline_words = keywords[:5]
+    headline = " ".join(headline_words) if headline_words else topic[:40]
+
+    # Keyword phrase for Tags section (2–3 key words)
+    kw = " ".join(keywords[:3]) if keywords else headline
+
+    # Hashtags — one per meaningful word (lower-case, no spaces)
+    ht_words = keywords[:8]
+    ht_list = " ".join(f"#{w.lower()}" for w in ht_words)
 
     rich_desc = (
-        f"🔥 {topic} that will give you CHILLS!\n\n"
+        f"🔥 {headline} edit that will give you CHILLS!\n\n"
         f"The animation. The music. The emotions. This one hits different every single time.\n"
         f"Whether you're already a fan or just discovering this — you NEED to see this. 🥹⚔️\n\n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n"
@@ -190,34 +207,32 @@ def _metadata_fallback(description: str) -> dict:
         f"{topic} — Best Moments & Highlights\n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n\n"
         f"📌 Tags & Search Terms:\n"
-        f"{topic}, best {topic} edit, viral {topic} moments,\n"
-        f"{topic} 2026, trending {topic} shorts, {topic} highlights,\n"
-        f"must watch {topic}, {topic} amv, {topic} compilation,\n"
-        f"best edits 2026, viral anime shorts, anime edit shorts,\n"
-        f"trending now 2026, anime moments, best anime 2026\n\n"
+        f"{kw} edit, best {kw} moments, {kw} AMV,\n"
+        f"{kw} 2026, {kw} highlights, {kw} shorts,\n"
+        f"best anime fights 2026, anime edit shorts, viral anime moments,\n"
+        f"anime AMV 2026, best shonen anime, anime emotional moments,\n"
+        f"trending anime 2026, anime moments, best anime 2026\n\n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n"
-        f"🔔 Subscribe for daily edits & AMVs!\n"
-        f"💬 Comment your thoughts below!\n"
+        f"🔔 Subscribe for daily anime edits & AMVs!\n"
+        f"💬 Comment your favorite character below!\n"
         f"👍 Like if this gave you goosebumps!\n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n\n"
-        f"{topic_tag} #edit #viral #shorts #trending #fyp #foryou #anime\n"
-        f"#animeedit #amv #animetiktok #otaku #shorts #viral #fyp #animefyp\n"
-        f"#trending #explore #animeedit #foryou"
+        f"{ht_list} #animeedit #amv #anime #shorts #viral #fyp #trending\n"
+        f"#animetiktok #otaku #animefyp #foryou #explore #edit"
     )
 
-    # Use individual short keywords (YouTube rejects tags > 30 chars)
-    words = [w for w in topic.split() if len(w) > 2][:6]
-    tags = words + [
+    # Tags list — short keywords only (YouTube rejects tags > 30 chars)
+    tags = keywords[:6] + [
         "anime edit", "anime shorts", "viral anime",
         "edit", "shorts", "trending", "viral", "fyp", "amv",
         "anime", "otaku", "animeedit", "animetiktok", "foryou",
     ]
 
     return {
-        "title": f"🔥 {topic[:70]} | Must Watch 🔥",
+        "title": f"🔥 {headline} | Must Watch 🔥",
         "description": rich_desc,
         "tags": tags,
-        "hashtags": f"{topic_tag} #edit #viral #shorts #trending #fyp #foryou",
+        "hashtags": f"{ht_list} #animeedit #viral #shorts #trending #fyp #foryou",
     }
 
 
