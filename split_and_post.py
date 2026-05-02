@@ -160,11 +160,15 @@ def split_and_transform(source: Path) -> list:
         "hflip,"
         "setpts=0.952*PTS,"
         "crop=iw*0.97:ih*0.97,"
-        "scale=1080:1920:force_original_aspect_ratio=decrease,"
+        # lanczos = sharper resize than bilinear
+        "scale=1080:1920:force_original_aspect_ratio=decrease:flags=lanczos,"
         "pad=1080:1920:(ow-iw)/2:(oh-ih)/2:black,"
-        "eq=saturation=1.15"
+        "eq=saturation=1.18:contrast=1.05:brightness=0.02,"
+        # unsharp: luma matrix 5x5 strength 1.2, chroma 3x3 strength 0.6
+        "unsharp=luma_msize_x=5:luma_msize_y=5:luma_amount=1.2"
+        ":chroma_msize_x=3:chroma_msize_y=3:chroma_amount=0.6"
     )
-    af = "atempo=1.05"   # match the 5% video speed-up in audio
+    af = "atempo=1.05,aresample=48000"   # speed-up + upsample audio to 48kHz
 
     parts = []
     for i in range(n_parts):
@@ -181,8 +185,10 @@ def split_and_transform(source: Path) -> list:
             "-t", str(SEGMENT_DURATION),
             "-vf", vf,
             "-af", af,
-            "-c:v", "libx264", "-crf", "20", "-preset", "fast",
-            "-c:a", "aac", "-b:a", "128k",
+            # CRF 17 = near-lossless HD; slower preset = better compression at same quality
+            "-c:v", "libx264", "-crf", "17", "-preset", "slow",
+            "-profile:v", "high", "-level", "4.2",
+            "-c:a", "aac", "-b:a", "192k",
             str(out),
         ]
         log.info("Encoding part %d/%d ...", i + 1, n_parts)
