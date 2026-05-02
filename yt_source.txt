@@ -1,5 +1,1 @@
-# Paste your YouTube video URL and series title below.
-# Format:  URL | Series Title
-# Example: https://youtu.be/XXXX | Demon Slayer Best Moments
-
-https://youtu.be/PASTE_YOUR_URL_HERE | Your Series Title Here
+https://youtu.be/NmEJUi6UHnY?si=UoDPzVFaPOuBN9vh | Gojo Vs Sukuna
