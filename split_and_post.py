@@ -356,8 +356,8 @@ def upload_clip(service, seg: dict, total: int, series_title: str,
     return video_id
 
 
-# ── Schedule next batch of 4 ──────────────────────────────────────────────────
-def post_next_batch():
+# ── Schedule next batch (4 by default, or all at once) ───────────────────────
+def post_next_batch(all_clips: bool = False):
     state = load_state()
     if not state:
         log.error("No state found. Run --download first.")
@@ -368,7 +368,8 @@ def post_next_batch():
         log.info("✅ All %d parts have been uploaded!", len(state["segments"]))
         return
 
-    slots    = next_available_slots(min(4, len(unposted)))
+    batch_size = len(unposted) if all_clips else min(4, len(unposted))
+    slots    = next_available_slots(batch_size)
     to_post  = unposted[: len(slots)]
     service  = get_youtube_service()
     total    = len(state["segments"])
@@ -435,6 +436,11 @@ def main():
         help="Schedule the next 4 unposted clips at today's remaining time slots.",
     )
     ap.add_argument(
+        "--post-all",
+        action="store_true",
+        help="Schedule ALL unposted clips at once, spread across future IST slots.",
+    )
+    ap.add_argument(
         "--status",
         action="store_true",
         help="Show which parts have been scheduled and when.",
@@ -462,9 +468,12 @@ def main():
             )
 
     if args.post:
-        post_next_batch()
+        post_next_batch(all_clips=False)
 
-    if not any([args.download, args.post, args.status]):
+    if getattr(args, "post_all", False):
+        post_next_batch(all_clips=True)
+
+    if not any([args.download, args.post, getattr(args, "post_all", False), args.status]):
         ap.print_help()
 
 
