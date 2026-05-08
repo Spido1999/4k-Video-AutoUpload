@@ -95,15 +95,26 @@ def get_ai_client() -> OpenAI:
 def download_video(url: str, user_id: int) -> Path:
     """Download a video from Instagram or YouTube via yt-dlp. Returns Path to mp4."""
     out_template = str(DOWNLOAD_DIR / f"{user_id}_%(id)s.%(ext)s")
+
+    is_youtube = any(x in url for x in ("youtube.com", "youtu.be"))
+
     ydl_opts = {
         "outtmpl": out_template,
-        # Prefer a pre-merged mp4 so ffmpeg is not required for the download step.
-        # Falls back to best available if no pre-merged mp4 exists.
         "format": "best[ext=mp4]/best",
         "merge_output_format": "mp4",
         "quiet": True,
         "no_warnings": True,
+        "noplaylist": True,
     }
+
+    # YouTube: use iOS/Android client to bypass bot-detection without needing cookies.
+    if is_youtube:
+        ydl_opts["extractor_args"] = {
+            "youtube": {
+                "player_client": ["ios", "android", "web"],
+            }
+        }
+
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
         info = ydl.extract_info(url, download=True)
         path = Path(ydl.prepare_filename(info)).with_suffix(".mp4")

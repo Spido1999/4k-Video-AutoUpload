@@ -118,16 +118,31 @@ def download_video(url: str, run_id: str) -> Path:
     """Download a video from Instagram or YouTube via yt-dlp. Returns Path to mp4."""
     DOWNLOAD_DIR.mkdir(exist_ok=True)
     out_template = str(DOWNLOAD_DIR / f"{run_id}_%(id)s.%(ext)s")
+
+    is_youtube = any(x in url for x in ("youtube.com", "youtu.be"))
+
     ydl_opts = {
         "outtmpl": out_template,
         "format": "best[ext=mp4]/best",
         "merge_output_format": "mp4",
-        "quiet": True,
-        "no_warnings": True,
+        "quiet": False,        # show errors in CI logs
+        "no_warnings": False,
+        "noplaylist": True,
     }
+
+    # YouTube: use iOS/Android client to bypass headless bot-detection entirely.
+    # These mobile clients use a separate API that never requires poToken/cookies.
+    if is_youtube:
+        ydl_opts["extractor_args"] = {
+            "youtube": {
+                "player_client": ["ios", "android", "web"],
+            }
+        }
+
     cookies_file = _write_cookies_file()
     if cookies_file:
         ydl_opts["cookiefile"] = cookies_file
+
     try:
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
             info = ydl.extract_info(url, download=True)
@@ -138,6 +153,7 @@ def download_video(url: str, run_id: str) -> Path:
                 os.unlink(cookies_file)
             except OSError:
                 pass
+
     if not path.exists():
         raise FileNotFoundError(f"Downloaded file not found: {path}")
     log.info("Downloaded -> %s", path)
