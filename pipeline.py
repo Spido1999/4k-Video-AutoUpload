@@ -139,9 +139,14 @@ def download_video(url: str, run_id: str) -> Path:
             }
         }
 
-    cookies_file = _write_cookies_file()
-    if cookies_file:
-        ydl_opts["cookiefile"] = cookies_file
+    # Cookies are only useful for Instagram (private accounts etc).
+    # For YouTube, the iOS/Android API clients work without cookies and
+    # passing stale/invalid cookies actually breaks all clients.
+    cookies_file = None
+    if not is_youtube:
+        cookies_file = _write_cookies_file()
+        if cookies_file:
+            ydl_opts["cookiefile"] = cookies_file
 
     try:
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
