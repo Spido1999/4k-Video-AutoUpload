@@ -103,6 +103,8 @@ def _write_cookies_file() -> str | None:
     """Write YOUTUBE_COOKIES secret to a temp file. Returns path or None."""
     cookies = os.environ.get("YOUTUBE_COOKIES", "").strip()
     if not cookies:
+        log.warning("YOUTUBE_COOKIES secret is NOT set — YouTube downloads may fail with bot-detection error. "
+                    "Add your cookies.txt content as a GitHub secret named YOUTUBE_COOKIES.")
         return None
     import tempfile
     tmp = tempfile.NamedTemporaryFile(mode="w", suffix=".txt", delete=False, encoding="utf-8")
