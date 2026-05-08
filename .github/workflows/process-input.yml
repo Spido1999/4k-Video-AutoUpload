@@ -85,6 +85,7 @@ jobs:
           GITHUB_TOKEN:        ${{ secrets.GITHUB_TOKEN }}
           OPENAI_API_KEY:      ${{ secrets.OPENAI_API_KEY }}
           YOUTUBE_TOKEN_JSON:  ${{ secrets.YOUTUBE_TOKEN_JSON }}
+          YOUTUBE_COOKIES:     ${{ secrets.YOUTUBE_COOKIES }}
           INPUT_URL:           ${{ steps.parse.outputs.url }}
           INPUT_DESCRIPTION:   ${{ steps.parse.outputs.description }}
           INPUT_CHAT_ID:       ${{ steps.parse.outputs.chat_id }}

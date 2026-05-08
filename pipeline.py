@@ -99,6 +99,19 @@ def telegram_send_video(chat_id: str, video_path: Path, caption: str):
 
 # ── Pipeline steps ───────────────────────────────────────────────────
 
+def _write_cookies_file() -> str | None:
+    """Write YOUTUBE_COOKIES secret to a temp file. Returns path or None."""
+    cookies = os.environ.get("YOUTUBE_COOKIES", "").strip()
+    if not cookies:
+        return None
+    import tempfile
+    tmp = tempfile.NamedTemporaryFile(mode="w", suffix=".txt", delete=False, encoding="utf-8")
+    tmp.write(cookies)
+    tmp.close()
+    log.info("Cookies file written -> %s", tmp.name)
+    return tmp.name
+
+
 def download_video(url: str, run_id: str) -> Path:
     """Download a video from Instagram or YouTube via yt-dlp. Returns Path to mp4."""
     DOWNLOAD_DIR.mkdir(exist_ok=True)
@@ -110,9 +123,19 @@ def download_video(url: str, run_id: str) -> Path:
         "quiet": True,
         "no_warnings": True,
     }
-    with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-        info = ydl.extract_info(url, download=True)
-        path = Path(ydl.prepare_filename(info)).with_suffix(".mp4")
+    cookies_file = _write_cookies_file()
+    if cookies_file:
+        ydl_opts["cookiefile"] = cookies_file
+    try:
+        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+            info = ydl.extract_info(url, download=True)
+            path = Path(ydl.prepare_filename(info)).with_suffix(".mp4")
+    finally:
+        if cookies_file:
+            try:
+                os.unlink(cookies_file)
+            except OSError:
+                pass
     if not path.exists():
         raise FileNotFoundError(f"Downloaded file not found: {path}")
     log.info("Downloaded -> %s", path)
