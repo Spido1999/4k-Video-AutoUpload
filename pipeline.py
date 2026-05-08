@@ -115,52 +115,50 @@ def _write_cookies_file() -> str | None:
 
 
 def download_video(url: str, run_id: str) -> Path:
-    """Download a video from Instagram or YouTube via yt-dlp. Returns Path to mp4."""
+    """Download a video from Instagram or YouTube via yt-dlp CLI. Returns Path to mp4."""
     DOWNLOAD_DIR.mkdir(exist_ok=True)
     out_template = str(DOWNLOAD_DIR / f"{run_id}_%(id)s.%(ext)s")
 
     is_youtube = any(x in url for x in ("youtube.com", "youtu.be"))
 
-    ydl_opts = {
-        "outtmpl": out_template,
-        "format": "best[ext=mp4]/best",
-        "merge_output_format": "mp4",
-        "quiet": False,        # show errors in CI logs
-        "no_warnings": False,
-        "noplaylist": True,
-    }
+    cmd = [
+        "yt-dlp",
+        "-f", "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best",
+        "--merge-output-format", "mp4",
+        "--no-playlist",
+        "-o", out_template,
+    ]
 
-    # YouTube: use iOS/Android client to bypass headless bot-detection entirely.
-    # These mobile clients use a separate API that never requires poToken/cookies.
+    # YouTube: use iOS/Android mobile API — no cookies or poToken needed for public videos.
     if is_youtube:
-        ydl_opts["extractor_args"] = {
-            "youtube": {
-                "player_client": ["ios", "android", "web"],
-            }
-        }
-
-    # Cookies are only useful for Instagram (private accounts etc).
-    # For YouTube, the iOS/Android API clients work without cookies and
-    # passing stale/invalid cookies actually breaks all clients.
-    cookies_file = None
-    if not is_youtube:
+        cmd += ["--extractor-args", "youtube:player_client=ios,android,web"]
+    else:
+        # Instagram: pass cookies if available
         cookies_file = _write_cookies_file()
         if cookies_file:
-            ydl_opts["cookiefile"] = cookies_file
+            cmd += ["--cookies", cookies_file]
 
-    try:
-        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-            info = ydl.extract_info(url, download=True)
-            path = Path(ydl.prepare_filename(info)).with_suffix(".mp4")
-    finally:
-        if cookies_file:
+    cmd.append(url)
+
+    log.info("Downloading: %s", url)
+    result = subprocess.run(cmd, capture_output=False, text=True)
+
+    # Clean up temp cookies file if created
+    if not is_youtube:
+        cookies_idx = cmd.index("--cookies") if "--cookies" in cmd else -1
+        if cookies_idx >= 0:
             try:
-                os.unlink(cookies_file)
+                os.unlink(cmd[cookies_idx + 1])
             except OSError:
                 pass
 
-    if not path.exists():
-        raise FileNotFoundError(f"Downloaded file not found: {path}")
+    if result.returncode != 0:
+        raise RuntimeError(f"yt-dlp failed with exit code {result.returncode}")
+
+    candidates = sorted(DOWNLOAD_DIR.glob(f"{run_id}_*.mp4"))
+    if not candidates:
+        raise FileNotFoundError(f"yt-dlp produced no mp4 in {DOWNLOAD_DIR}")
+    path = candidates[-1]
     log.info("Downloaded -> %s", path)
     return path
 
