@@ -181,63 +181,76 @@ def extract_thumbnail(video_path: Path) -> Path | None:
 
 
 def _metadata_fallback(description: str) -> dict:
-    """Rich fallback metadata when AI generation fails."""
+    """Rich SEO-optimised fallback metadata when AI generation fails."""
     topic = description.strip()
 
     # Extract meaningful keywords — skip short filler words
     _STOP = {
         "the", "and", "for", "with", "that", "this", "from", "into", "by",
         "in", "of", "a", "an", "to", "on", "at", "is", "be", "as", "or",
-        "are", "was", "most", "very", "just", "best",
+        "are", "was", "most", "very", "just", "best", "also", "will",
+        "have", "has", "not", "but", "when", "then", "they", "them",
     }
     keywords = [w for w in topic.split() if len(w) > 3 and w.lower() not in _STOP]
 
-    # Short headline — up to 5 meaningful words
+    # Short headline — up to 5 meaningful words (title-cased)
     headline_words = keywords[:5]
-    headline = " ".join(headline_words) if headline_words else topic[:40]
+    headline = " ".join(w.title() for w in headline_words) if headline_words else topic[:40]
 
-    # Keyword phrase for Tags section (2–3 key words)
-    kw = " ".join(keywords[:3]) if keywords else headline
+    # Primary keyword phrase (first 3 keywords joined)
+    kw  = " ".join(keywords[:3]) if keywords else headline
+    kw2 = " ".join(keywords[1:4]) if len(keywords) > 3 else kw
 
-    # Hashtags — one per meaningful word (lower-case, no spaces)
-    ht_words = keywords[:8]
-    ht_list = " ".join(f"#{w.lower()}" for w in ht_words)
+    # Niche hashtags (content-specific)
+    niche_tags = [f"#{w.lower()}" for w in keywords[:8]]
+    niche_ht   = " ".join(niche_tags)
 
     rich_desc = (
-        f"🔥 {headline} edit that will give you CHILLS!\n\n"
-        f"The animation. The music. The emotions. This one hits different every single time.\n"
-        f"Whether you're already a fan or just discovering this — you NEED to see this. 🥹⚔️\n\n"
-        f"━━━━━━━━━━━━━━━━━━━━━━\n"
-        f"🎬 About This Video:\n"
-        f"{topic} — Best Moments & Highlights\n"
-        f"━━━━━━━━━━━━━━━━━━━━━━\n\n"
-        f"📌 Tags & Search Terms:\n"
-        f"{kw} edit, best {kw} moments, {kw} AMV,\n"
-        f"{kw} 2026, {kw} highlights, {kw} shorts,\n"
-        f"best anime fights 2026, anime edit shorts, viral anime moments,\n"
-        f"anime AMV 2026, best shonen anime, anime emotional moments,\n"
-        f"trending anime 2026, anime moments, best anime 2026\n\n"
-        f"━━━━━━━━━━━━━━━━━━━━━━\n"
-        f"🔔 Subscribe for daily anime edits & AMVs!\n"
-        f"💬 Comment your favorite character below!\n"
-        f"👍 Like if this gave you goosebumps!\n"
-        f"━━━━━━━━━━━━━━━━━━━━━━\n\n"
-        f"{ht_list} #animeedit #amv #anime #shorts #viral #fyp #trending\n"
-        f"#animetiktok #otaku #animefyp #foryou #explore #edit"
+        # ── First 2 lines are critical: shown in search snippets BEFORE "Show more" ──
+        f"Nobody was ready for this {kw} moment — and neither were we 😱\n"
+        f"This {kw} edit just hit different. Watch till the end. 🔥\n\n"
+        f"━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
+        f"🎬 {topic}\n"
+        f"━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
+        f"The animation, the music, the raw emotions — everything lines up perfectly.\n"
+        f"If you've been sleeping on {kw}, this is your WAKE-UP CALL. 💥\n"
+        f"Every frame of this {kw2} scene was crafted to hit you right in the feels.\n\n"
+        f"🔍 What's in this video:\n"
+        f"✅ Best {kw} moments upscaled to {kw} quality\n"
+        f"✅ Viral {kw2} highlights you can't miss\n"
+        f"✅ The scene everyone is talking about in 2026\n\n"
+        f"━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
+        f"📌 SEARCH KEYWORDS:\n"
+        f"{kw} edit 2026, best {kw} moments, {kw} highlights,\n"
+        f"{kw2} shorts, {kw} AMV, viral {kw} scene,\n"
+        f"{kw} reaction, {kw} breakdown, trending {kw} 2026,\n"
+        f"best anime edit 2026, anime short clips, anime viral moments,\n"
+        f"top anime scenes 2026, anime shorts fyp, anime edit shorts\n\n"
+        f"━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
+        f"🔔 Subscribe & hit the bell — new edits drop EVERY DAY!\n"
+        f"👍 Like if this destroyed your emotions!\n"
+        f"💬 Comment your reaction — did this scene hit you too?!\n"
+        f"🔁 Share with someone who NEEDS to see this\n\n"
+        f"━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
+        f"{niche_ht} #animeedit #amvedit #animeshorts\n"
+        f"#viralanimemoment #animebestmoments #animefyp #animetiktok #otaku\n"
+        f"#Shorts #YouTubeShorts #viral #fyp #trending #foryou #explore"
     )
 
     # Tags list — short keywords only (YouTube rejects tags > 30 chars)
     tags = keywords[:6] + [
         "anime edit", "anime shorts", "viral anime",
+        "anime edit 2026", "best anime moments",
+        "anime amv", "anime highlights", "anime viral",
         "edit", "shorts", "trending", "viral", "fyp", "amv",
         "anime", "otaku", "animeedit", "animetiktok", "foryou",
     ]
 
     return {
-        "title": f"🔥 {headline} | Must Watch 🔥",
+        "title": f"Nobody Expected {headline} to Do THIS 😱 | Must Watch",
         "description": rich_desc,
         "tags": tags,
-        "hashtags": f"{ht_list} #animeedit #viral #shorts #trending #fyp #foryou",
+        "hashtags": f"{niche_ht} #animeedit #viral #shorts #trending #fyp #foryou",
     }
 
 
@@ -253,51 +266,76 @@ def generate_metadata(description: str, target: str) -> dict:
         return _metadata_fallback(description)
 
     desc_template = """\
-{HOOK_LINE}
+{CURIOSITY_HOOK_SENTENCE_WITH_PRIMARY_KEYWORD} 😱
+{SECONDARY_HOOK_ONE_LINE_KEYWORD_RICH} 🔥
 
-{HYPE_PARAGRAPH_2_3_SENTENCES}
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🎬 {SERIES_OR_CONTENT_NAME} | {ARC_SEASON_OR_SUBTITLE}
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-━━━━━━━━━━━━━━━━━━━━━━
-🎬 About This Video:
-{SERIES_OR_CONTENT_NAME} — {ARC_OR_SEASON_OR_SUBTITLE}
-Featuring: {CHARACTER_OR_SUBJECT_LIST_PIPE_SEPARATED}
-━━━━━━━━━━━━━━━━━━━━━━
+{EMOTIONAL_PARAGRAPH_3_SENTENCES_WITH_NATURAL_KEYWORDS}
 
-📌 Tags & Search Terms:
-{SEARCH_TERM_1}, {SEARCH_TERM_2}, {SEARCH_TERM_3},
-{SEARCH_TERM_4}, {SEARCH_TERM_5}, {SEARCH_TERM_6},
-{SEARCH_TERM_7}, {SEARCH_TERM_8}, {SEARCH_TERM_9},
-{SEARCH_TERM_10}, {SEARCH_TERM_11}, {SEARCH_TERM_12}
+🔍 What's in this video:
+✅ {KEY_HIGHLIGHT_1}
+✅ {KEY_HIGHLIGHT_2}
+✅ {KEY_HIGHLIGHT_3}
 
-━━━━━━━━━━━━━━━━━━━━━━
-🔔 Subscribe for daily {CONTENT_TYPE} edits!
-💬 Comment your favorite {SUBJECT} below!
-👍 Like if this gave you goosebumps!
-━━━━━━━━━━━━━━━━━━━━━━
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📌 SEARCH KEYWORDS:
+{SEARCH_PHRASE_1}, {SEARCH_PHRASE_2}, {SEARCH_PHRASE_3},
+{SEARCH_PHRASE_4}, {SEARCH_PHRASE_5}, {SEARCH_PHRASE_6},
+{SEARCH_PHRASE_7}, {SEARCH_PHRASE_8}, {SEARCH_PHRASE_9},
+{SEARCH_PHRASE_10}, {SEARCH_PHRASE_11}, {SEARCH_PHRASE_12},
+{SEARCH_PHRASE_13}, {SEARCH_PHRASE_14}, {SEARCH_PHRASE_15}
 
-{HASHTAG_LINE_1_8_TAGS}
-{HASHTAG_LINE_2_8_TAGS}
-{HASHTAG_LINE_3_BROAD_TAGS} #shorts #viral #fyp #trending #foryou"""
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🔔 Subscribe & hit the bell — new edits drop EVERY DAY!
+👍 Like if this destroyed your emotions!
+💬 Comment your reaction below — did this hit you too?!
+🔁 Share with someone who NEEDS to see this
 
-    prompt = f"""You are a viral YouTube Shorts content writer. Fill in EVERY placeholder in the template below based on the video description. Replace every {{PLACEHOLDER}} with real content. Do NOT change the structure, dividers (━━━), or emoji.
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+{HASHTAG_LINE_1_NICHE_8_TAGS}
+{HASHTAG_LINE_2_MID_8_TAGS}
+#Shorts #YouTubeShorts #viral #fyp #trending #foryou #explore #subscribe"""
+
+    prompt = f"""You are an expert YouTube SEO strategist and viral Shorts content writer. Your goal is to maximise CTR (click-through rate), watch time, and discoverability for a YouTube Short.
 
 VIDEO DESCRIPTION: "{description}"
 QUALITY: {target.upper()} upscaled Short
 
-RULES:
-- HOOK_LINE: One punchy sentence with a fire emoji, a | separator, and the series/content name. Example: 🔥 Demon Slayer edit that will give you CHILLS! | Kimetsu no Yaiba
-- HYPE_PARAGRAPH_2_3_SENTENCES: 2-3 emotional/hype sentences. Use 1-2 relevant emojis.
-- SEARCH_TERM_*: Real searchable YouTube keyword phrases (2-4 words each), comma-separated
-- HASHTAG lines: 7-8 hashtags per line, no spaces inside tags, mix niche + broad
+━━━ TITLE RULES (CRITICAL for CTR) ━━━
+Write a title that creates an irresistible CURIOSITY GAP — viewer must feel they NEED to click to find out what happened.
+Use ONE of these proven high-CTR formulas:
+  A) "Nobody expected [CHARACTER] to [ACTION] and everyone LOST IT 😱 | [SERIES]"
+  B) "The moment [CHARACTER] [ACTION]... we are NOT okay 💀 | [SERIES]"
+  C) "POV: [CHARACTER] just [SHOCKING ACTION] 🔥 | [SERIES]"
+  D) "Why is NOBODY talking about THIS [SERIES] scene?! 😱"
+  E) "[CHARACTER] did the IMPOSSIBLE and broke the internet 🔥 | [SERIES]"
+  F) "This [SERIES] scene hits DIFFERENT every single time 😭🔥"
+RULES: under 80 chars total | include series name | 1-2 CAPS words | 1 strong emoji | NO clickbait lies
 
-TEMPLATE TO FILL:
+━━━ DESCRIPTION RULES (SEO + ENGAGEMENT) ━━━
+- CURIOSITY_HOOK_SENTENCE: First line shown in search. Must contain the PRIMARY keyword + emotional trigger. Example: "Nobody was ready for Yuji Itadori's strongest moment in Jujutsu Kaisen"
+- SECONDARY_HOOK_ONE_LINE: Second visible line. Reinforce keyword + create urgency. Example: "This Jujutsu Kaisen edit goes INSANE from start to finish"
+- EMOTIONAL_PARAGRAPH: 3 sentences. Use the character/series name naturally 2-3 times. Include words like "scene", "moment", "episode", "arc" for SEO.
+- KEY_HIGHLIGHT_1/2/3: Specific compelling bullet points about what viewers will see — make them curious
+- SEARCH_PHRASE_1–15: Mix of: 5 long-tail (4-5 words), 5 mid-tail (3 words), 5 short-tail (1-2 words). ALL must be real phrases people search on YouTube in 2026. Include year "2026" in 2-3 phrases.
+- HASHTAG_LINE_1: 8 niche/series-specific hashtags (e.g. #JujutsuKaisen #YujiItadori)
+- HASHTAG_LINE_2: 8 mid-range hashtags (e.g. #animeEdit #animeshorts #AMV #bestAnimeMoments)
+
+━━━ TAGS RULES ━━━
+Return 25 tags. Mix: 8 long-tail (exact search phrases people type), 10 mid-tail, 7 short single-word tags. Include "2026" in 3-4 tags. YouTube rejects tags over 30 chars — keep each tag under 30 characters.
+
+TEMPLATE TO FILL (replace every {{PLACEHOLDER}} with real content, keep all structure/dividers/emoji):
 {desc_template}
 
-Return ONLY valid JSON (no markdown):
+Return ONLY valid JSON (no markdown fences):
 {{
-  "title": "catchy title under 100 chars with relevant emoji",
-  "description": "<the fully filled template above as a single string with real newlines>",
-  "tags": ["tag1", "tag2", "tag3"],
+  "title": "your high-CTR curiosity-gap title here",
+  "description": "<fully filled template as a single string with real newlines>",
+  "tags": ["tag1", "tag2", ...],
   "hashtags": "#tag1 #tag2 #tag3"
 }}"""
 
@@ -305,7 +343,7 @@ Return ONLY valid JSON (no markdown):
         response = client.chat.completions.create(
             model="gpt-4o",
             messages=[{"role": "user", "content": prompt}],
-            temperature=0.8,
+            temperature=0.85,
             response_format={"type": "json_object"},
         )
         return json.loads(response.choices[0].message.content)
