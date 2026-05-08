@@ -95,8 +95,15 @@ HELP_TEXT = (
     "<code>URL | description | YYYY-MM-DD HH:MM</code>\n"
     "or\n"
     "<code>URL | description | now</code>\n\n"
-    "<b>Example:</b>\n"
-    "<code>https://www.instagram.com/reel/ABC123/ | Funny cat fails compilation | 2026-05-01 18:00</code>\n\n"
+    "<b>Supported URLs:</b>\n"
+    "• Instagram Reels: <code>https://www.instagram.com/reel/...</code>\n"
+    "• YouTube videos: <code>https://www.youtube.com/watch?v=...</code>\n"
+    "• YouTube Shorts: <code>https://www.youtube.com/shorts/...</code>\n"
+    "• YouTube short link: <code>https://youtu.be/...</code>\n\n"
+    "<b>Example (Instagram):</b>\n"
+    "<code>https://www.instagram.com/reel/ABC123/ | Funny cat fails | 2026-05-01 18:00</code>\n\n"
+    "<b>Example (YouTube):</b>\n"
+    "<code>https://www.youtube.com/watch?v=dQw4w9WgXcQ | Epic anime moment | 2026-05-01 20:00</code>\n\n"
     "⏰ Time is in <b>IST</b> (Indian Standard Time)"
 )
 
@@ -126,8 +133,10 @@ def process_update(update, conversations):
             "<code>URL | description | YYYY-MM-DD HH:MM</code>\n"
             "or\n"
             "<code>URL | description | now</code>\n\n"
+            "Supports Instagram and YouTube URLs.\n\n"
             "Example:\n"
-            "<code>https://www.instagram.com/reel/ABC/ | Funny cats | 2026-05-01 18:00</code>"
+            "<code>https://www.instagram.com/reel/ABC/ | Funny cats | 2026-05-01 18:00</code>\n"
+            "<code>https://youtu.be/VIDEO_ID | Epic moment | now</code>"
         ))
         return
 

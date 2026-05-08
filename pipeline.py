@@ -99,7 +99,8 @@ def telegram_send_video(chat_id: str, video_path: Path, caption: str):
 
 # ── Pipeline steps ───────────────────────────────────────────────────
 
-def download_instagram(url: str, run_id: str) -> Path:
+def download_video(url: str, run_id: str) -> Path:
+    """Download a video from Instagram or YouTube via yt-dlp. Returns Path to mp4."""
     DOWNLOAD_DIR.mkdir(exist_ok=True)
     out_template = str(DOWNLOAD_DIR / f"{run_id}_%(id)s.%(ext)s")
     ydl_opts = {
@@ -116,6 +117,10 @@ def download_instagram(url: str, run_id: str) -> Path:
         raise FileNotFoundError(f"Downloaded file not found: {path}")
     log.info("Downloaded -> %s", path)
     return path
+
+
+# Keep old name as alias for backwards compatibility
+download_instagram = download_video
 
 
 def upscale_video(input_path: Path, output_path: Path, target: str = "2k") -> bool:
@@ -444,8 +449,8 @@ def main():
     telegram_notify(chat_id, "⚙️ Pipeline started on GitHub Actions — downloading...")
 
     try:
-        # 1. Download
-        input_path = download_instagram(url, "gh")
+        # 1. Download (supports Instagram and YouTube URLs)
+        input_path = download_video(url, "gh")
         telegram_notify(chat_id, "✅ Downloaded! Upscaling to Shorts format...")
 
         # 2. Upscale

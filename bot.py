@@ -60,6 +60,8 @@ RESOLUTIONS = {
 }
 YOUTUBE_SCOPES    = ["https://www.googleapis.com/auth/youtube.upload"]
 INSTAGRAM_PATTERN = r"https?://(www\.)?instagram\.com/(reel|p|tv)/[\w\-]+/?"
+YOUTUBE_PATTERN   = r"https?://(www\.)?(youtube\.com/(watch\?v=|shorts/)|youtu\.be/)[\w\-]+"
+VIDEO_URL_PATTERN = f"({INSTAGRAM_PATTERN}|{YOUTUBE_PATTERN})"
 
 logging.basicConfig(
     format="%(asctime)s | %(levelname)s | %(message)s",
@@ -90,8 +92,8 @@ def get_ai_client() -> OpenAI:
     raise RuntimeError("Set GITHUB_TOKEN or OPENAI_API_KEY to enable AI metadata generation.")
 
 
-def download_instagram(url: str, user_id: int) -> Path:
-    """Download a video from Instagram via yt-dlp. Returns Path to mp4."""
+def download_video(url: str, user_id: int) -> Path:
+    """Download a video from Instagram or YouTube via yt-dlp. Returns Path to mp4."""
     out_template = str(DOWNLOAD_DIR / f"{user_id}_%(id)s.%(ext)s")
     ydl_opts = {
         "outtmpl": out_template,
@@ -108,6 +110,10 @@ def download_instagram(url: str, user_id: int) -> Path:
     if not path.exists():
         raise FileNotFoundError(f"Downloaded file not found: {path}")
     return path
+
+
+# Keep old name as alias for backwards compatibility
+download_instagram = download_video
 
 
 def upscale_video(input_path: Path, output_path: Path, target: str = "2k") -> bool:
@@ -313,13 +319,18 @@ def upload_to_youtube(
 
 async def start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(
-        "*Instagram to YouTube Upscaler Bot*\n\n"
-        "Send me an *Instagram Reel URL* and I will:\n"
+        "*Instagram & YouTube to YouTube Upscaler Bot*\n\n"
+        "Send me an *Instagram Reel URL* or a *YouTube URL* and I will:\n"
         "1. Download the video\n"
         "2. Upscale it to 2K or 4K with FFmpeg\n"
         "3. Generate title, description and hashtags with AI (GitHub Copilot)\n"
         "4. Upload and schedule it on YouTube\n"
         "5. Send you the upscaled video here too\n\n"
+        "*Supported URLs:*\n"
+        "  Instagram: `https://www.instagram.com/reel/...`\n"
+        "  YouTube:   `https://www.youtube.com/watch?v=...`\n"
+        "  YouTube:   `https://youtu.be/...`\n"
+        "  YouTube:   `https://www.youtube.com/shorts/...`\n\n"
         "*Commands:*\n"
         "  /set2k  - target 2K (2560x1440) <- default\n"
         "  /set4k  - target 4K (3840x2160)\n"
@@ -358,9 +369,9 @@ async def cancel(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 # -- Instagram -> Upscale -> YouTube Conversation ---------------------
 
 async def handle_instagram_url(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
-    """Step 1: User sends an Instagram URL."""
+    """Step 1: User sends an Instagram or YouTube URL."""
     text = update.message.text or ""
-    match = re.search(INSTAGRAM_PATTERN, text, re.IGNORECASE)
+    match = re.search(VIDEO_URL_PATTERN, text, re.IGNORECASE)
     if not match:
         return ConversationHandler.END
 
@@ -541,7 +552,7 @@ def main():
     insta_conv = ConversationHandler(
         entry_points=[
             MessageHandler(
-                filters.TEXT & filters.Regex(INSTAGRAM_PATTERN) & ~filters.COMMAND,
+                filters.TEXT & filters.Regex(VIDEO_URL_PATTERN) & ~filters.COMMAND,
                 handle_instagram_url,
             )
         ],
